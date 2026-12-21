@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduQuiz - Portal Peserta</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .error-badge {
+            background-color: #ffebe9;
+            color: #d93025;
+            border: 1px solid #f5c2c7;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 12px;
+            display: none;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- 1. HALAMAN INPUT NAMA & KODE (PESERTA) -->
+        <div id="screen-join" class="screen active">
+            <h2>🔑 Gabung Kuis</h2>
+            <p>Masukkan nama kamu dan kode ruangan dari pembuat kuis!</p>
+
+            <div style="margin: 15px 0; text-align: left;">
+                <label style="font-size: 14px; font-weight: bold;">Nama Lengkap / Panggilan:</label>
+                <input type="text" id="participant-name" placeholder="Contoh: Budi Santoso" style="width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; border: 2px solid #d1d3e2; box-sizing: border-box;">
+            </div>
+
+            <div style="margin: 15px 0; text-align: left;">
+                <label style="font-size: 14px; font-weight: bold;">Kode Ruangan:</label>
+                <input type="text" id="join-room-code" placeholder="Contoh: EQ-1234" maxlength="7" style="width: 100%; padding: 12px; margin-top: 5px; text-transform: uppercase; font-weight: bold; border-radius: 8px; border: 2px solid var(--primary, #4e73df); box-sizing: border-box;">
+            </div>
+
+            <div id="join-error" class="error-badge"></div>
+
+            <button class="btn" style="margin-top: 15px;" onclick="handleJoinLobby()">🚀 Masuk ke Lobi</button>
+            <a href="index.html" class="btn btn-secondary" style="margin-top: 8px; text-decoration: none; display: block; text-align: center;">🏠 Kembali ke Menu Utama</a>
+        </div>
+
+        <!-- 2. LOBI TUNGGU (WAITING ROOM - PESERTA) -->
+        <div id="screen-lobby" class="screen" style="text-align: center;">
+            <h2>⏳ Menunggu Kuis Dimulai...</h2>
+            <p>Halo <strong id="display-my-name">Peserta</strong>, kamu berhasil bergabung di ruangan <strong id="display-room-code"></strong>!</p>
+
+            <ul id="participant-lobby-list" style="list-style: none; padding: 10px; max-height: 150px; overflow-y: auto; background: #fdfdfe; border: 1px solid #e3e6f0; border-radius: 8px; margin: 20px 0; text-align: left;">
+                <li style="padding: 8px; color: #aaa; text-align: center;">Memuat daftar peserta...</li>
+            </ul>
+
+            <div style="background: #eef2ff; padding: 15px; border-radius: 10px;">
+                <p style="margin: 0; color: #4f46e5; font-weight: bold; font-size: 14px;">💡 Tips: Sambil menunggu Host memulai kuis, siapkan dirimu!</p>
+            </div>
+        </div>
+
+        <!-- 3. HALAMAN PENGERJAAN KUIS -->
+        <div id="screen-quiz" class="screen">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <span id="question-progress" style="font-weight: bold; color: var(--primary, #4e73df);">Soal 1/1</span>
+                <span id="quiz-category-title" style="font-size: 14px; background: #e3e6f0; padding: 4px 8px; border-radius: 4px;">Kategori</span>
+            </div>
+
+            <div id="media-container"></div>
+            <h3 id="question-text" style="text-align: left; margin-bottom: 20px;">Pertanyaan...</h3>
+
+            <div id="options-container"></div>
+        </div>
+
+        <!-- 4. HALAMAN HASIL AKHIR -->
+        <div id="screen-result" class="screen">
+            <h2>🎉 Kuis Selesai!</h2>
+            <p>Kerja bagus, <span id="result-name" style="font-weight: bold;"></span>!</p>
+            <div class="score-box" id="final-score" style="font-size: 48px; font-weight: bold; margin: 20px 0; color: #4e73df;">0</div>
+
+            <div class="stats" style="margin-bottom: 20px;">
+                <p><span>Jawaban Benar:</span> <strong id="stat-true" style="color: #1cc88a;">0</strong></p>
+                <p><span>Jawaban Salah:</span> <strong id="stat-false" style="color: #e74a3b;">0</strong></p>
+            </div>
+
+            <a href="join.html" class="btn" style="text-decoration: none; display: block; text-align: center; margin-bottom: 10px;">🔄 Main Lagi</a>
+            <a href="index.html" class="btn btn-secondary" style="text-decoration: none; display: block; text-align: center;">🏠 Menu Utama</a>
+        </div>
+
+    </div>
+
+    <script>
+        // Fungsi pindah tampilan screen internal join.html
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.add('active');
+        }
+
+        // Fungsi Validasi & Masuk Lobi untuk Peserta
+        function handleJoinLobby() {
+            const nameInput = document.getElementById('participant-name').value.trim();
+            const codeInput = document.getElementById('join-room-code').value.trim().toUpperCase();
+            const errorDiv = document.getElementById('join-error');
+
+            errorDiv.style.display = 'none';
+
+            if (!nameInput || !codeInput) {
+                errorDiv.innerText = "Harap isi Nama dan Kode Ruangan!";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            // Ambil data room dari pembuat (localStorage)
+            const savedRoom = JSON.parse(localStorage.getItem('currentRoom'));
+
+            if (!savedRoom) {
+                errorDiv.innerText = "Belum ada Room Kuis yang dibuat oleh Host!";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (savedRoom.roomCode !== codeInput) {
+                errorDiv.innerText = "Kode Ruangan tidak cocok!";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            // Simpan identitas peserta yang sedang login
+            localStorage.setItem('currentPlayer', JSON.stringify({
+                name: nameInput,
+                code: codeInput
+            }));
+
+            // Tampilkan data peserta di lobi
+            document.getElementById('display-my-name').innerText = nameInput;
+            document.getElementById('display-room-code').innerText = codeInput;
+
+            const listEl = document.getElementById('participant-lobby-list');
+            listEl.innerHTML = `<li style="padding: 8px; border-bottom: 1px solid #eee;">👤 <strong>${nameInput}</strong> (Kamu)</li>`;
+
+            switchScreen('screen-lobby');
+        }
+    </script>
+    <script src="script.js"></script>

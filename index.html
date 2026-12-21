@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduQuiz - Kuis Interaktif Berbasis Multimedia</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- 1. HALAMAN UTAMA -->
+        <div id="screen-home" class="screen active">
+            <h1>🎓 EduQuiz</h1>
+            <p>Belajar Lebih Seru, Raih Skor Terbaik!</p>
+
+            <!-- <div style="text-align: center; margin: 20px 0;">
+                <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=400&q=80" alt="Ilustrasi Belajar" style="width: 70%; border-radius: 10px;">
+            </div> -->
+
+            <div style="display: flex; gap: 10px; flex-direction: column;">
+                <button class="btn" onclick="showScreen('screen-join')">🔑 Join Kuis dengan Kode</button>
+                <button class="btn btn-secondary" onclick="showScreen('screen-create')">➕ Buat Room Kuis Baru</button>
+            </div>
+        </div>
+
+        <!-- 2. HALAMAN INPUT NAMA & KODE (PESERTA) -->
+        <div id="screen-join" class="screen">
+            <h2>Gabung Kuis</h2>
+            <p>Masukkan nama kamu dan kode ruangan dari pembuat kuis!</p>
+
+            <div style="margin: 15px 0; text-align: left;">
+                <label style="font-size: 14px; font-weight: bold;">Nama Lengkap / Panggilan:</label>
+                <input type="text" id="participant-name" placeholder="Contoh: Budi Santoso" style="width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; border: 2px solid #d1d3e2; box-sizing: border-box;">
+            </div>
+
+            <div style="margin: 15px 0; text-align: left;">
+                <label style="font-size: 14px; font-weight: bold;">Kode Ruangan:</label>
+                <input type="text" id="join-room-code" placeholder="Contoh: EQ-1234" maxlength="7" style="width: 100%; padding: 12px; margin-top: 5px; text-transform: uppercase; font-weight: bold; border-radius: 8px; border: 2px solid var(--primary); box-sizing: border-box;">
+            </div>
+
+            <button class="btn" onclick="joinLobby()">🚀 Masuk ke Lobi</button>
+            <button class="btn btn-secondary" onclick="showScreen('screen-home')">Kembali</button>
+        </div>
+
+        <!-- 2.1 LOBI TUNGGU (WAITING ROOM - PESERTA) -->
+        <div id="screen-lobby" class="screen" style="text-align: center;">
+            <h2>⏳ Menunggu Kuis Dimulai...</h2>
+            <p>Halo <strong id="display-my-name">Peserta</strong>, daftar peserta yang sudah bergabung di ruangan:</p>
+
+            <!-- Kotak daftar peserta di layar peserta -->
+            <ul id="participant-lobby-list" style="list-style: none; padding: 10px; max-height: 150px; overflow-y: auto; background: #fdfdfe; border: 1px solid #e3e6f0; border-radius: 8px; margin: 20px 0; text-align: left;">
+                <li style="padding: 8px; color: #aaa; text-align: center;">Memuat peserta...</li>
+            </ul>
+
+            <div style="background: var(--light); padding: 15px; border-radius: 10px;">
+                <p style="margin: 0; color: var(--primary); font-weight: bold; font-size: 14px;">💡 Tips: Sambil menunggu, siapkan dirimu!</p>
+            </div>
+        </div>
+
+        <!-- 3. HALAMAN BUAT KUIS & TAMBAH BANYAK SOAL -->
+        <div id="screen-create" class="screen">
+            <h2>Buat Room Kuis Baru</h2>
+            <p>Tambahkan beberapa soal sekaligus (Pilihan Ganda atau Tebak Gambar)!</p>
+
+            <div style="margin-bottom: 15px; text-align: left;">
+                <label style="font-size: 14px; font-weight: bold;">Judul Kuis / Kategori:</label>
+                <input type="text" id="quiz-title" placeholder="Contoh: Kuis Pengetahuan Umum" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #e3e6f0; margin: 20px 0;">
+
+            <!-- FORM INPUT SATU SOAL -->
+            <div id="question-form-container">
+                <h3 id="current-question-header" style="font-size: 16px; color: var(--primary); text-align: left;">Soal ke-1</h3>
+
+                <div style="margin-bottom: 12px; text-align: left;">
+                    <label style="font-size: 14px; font-weight: bold;">Tipe Soal:</label>
+                    <select id="q-type" onchange="toggleImageType()" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #d1d3e2;">
+                    <option value="choice">Pilihan Ganda</option>
+                    <option value="image">Tebak Gambar</option>
+                </select>
+                </div>
+
+                <div style="margin-bottom: 12px; text-align: left;">
+                    <label style="font-size: 14px; font-weight: bold;">Pertanyaan:</label>
+                    <input type="text" id="q-text" placeholder="Tulis pertanyaan di sini..." style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+                </div>
+
+                <div id="wrapper-q-image" style="margin-bottom: 12px; text-align: left; display: none;">
+                    <label style="font-size: 14px; font-weight: bold;">Link Gambar (Wajib untuk Tebak Gambar):</label>
+                    <input type="url" id="q-image-url" placeholder="https://images.unsplash.com/..." style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+                </div>
+
+                <div style="margin-bottom: 12px; text-align: left;">
+                    <label style="font-size: 14px; font-weight: bold;">Pilihan Jawaban (A, B, C, D):</label>
+                    <input type="text" id="q-opt-0" placeholder="Pilihan A" style="width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+                    <input type="text" id="q-opt-1" placeholder="Pilihan B" style="width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+                    <input type="text" id="q-opt-2" placeholder="Pilihan C" style="width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+                    <input type="text" id="q-opt-3" placeholder="Pilihan D" style="width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 1px solid #d1d3e2; box-sizing: border-box;">
+                </div>
+
+                <div style="margin-bottom: 15px; text-align: left;">
+                    <label style="font-size: 14px; font-weight: bold;">Kunci Jawaban Benar:</label>
+                    <select id="q-answer" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #d1d3e2;">
+                    <option value="0">Jawaban A</option>
+                    <option value="1">Jawaban B</option>
+                    <option value="2">Jawaban C</option>
+                    <option value="3">Jawaban D</option>
+                </select>
+                </div>
+
+                <button type="button" class="btn btn-secondary" onclick="addAnotherQuestion()">➕ Tambah Soal Ini & Buat Soal Berikutnya</button>
+            </div>
+
+            <button type="button" class="btn" style="margin-top: 15px; background-color: var(--success);" onclick="finalizeAndSaveQuiz()">💾 Selesai & Simpan Semua Soal</button>
+            <button class="btn btn-secondary" style="margin-top: 10px;" onclick="showScreen('screen-home')">Batal</button>
+        </div>
+
+        <!-- 3.1 HALAMAN KONTROL ADMIN (DENGAN FITUR KICK PESERTA) -->
+        <div id="screen-admin-room" class="screen">
+            <h2>🎮 Panel Kontrol Pembuat Kuis</h2>
+            <div style="background: #f8f9fc; border: 2px dashed var(--primary); padding: 15px; border-radius: 10px; margin: 15px 0; text-align: center;">
+                <span style="font-size: 12px; color: #6c757d;">KODE RUANGAN:</span>
+                <h1 id="admin-room-code" style="font-size: 32px; color: var(--primary); margin: 5px 0;">EQ-0000</h1>
+                <button class="btn-secondary" style="padding: 6px 12px; font-size: 12px; display: inline-block; width: auto;" onclick="copyRoomCode()">📋 Salin Kode</button>
+            </div>
+
+            <h3>Daftar Peserta yang Bergabung (<span id="participant-count">0</span>)</h3>
+            <ul id="participant-list" style="list-style: none; padding: 0; max-height: 180px; overflow-y: auto; background: #fdfdfe; border: 1px solid #e3e6f0; border-radius: 6px; margin-bottom: 20px; text-align: left;">
+                <li style="padding: 10px; color: #aaa; text-align: center;">Belum ada peserta yang bergabung...</li>
+            </ul>
+
+            <button class="btn" onclick="startQuizByAdmin()">🚀 Mulai Kuis Sekarang</button>
+
+            <h3 style="margin-top: 30px;">📊 Rekap Nilai Peserta (Live)</h3>
+            <div id="live-scoreboard" style="text-align: left; background: #f8f9fc; padding: 10px; border-radius: 6px; font-size: 14px;">
+                Belum ada data nilai.
+            </div>
+
+            <button class="btn btn-secondary" onclick="showScreen('screen-home')" style="margin-top: 20px;">🏠 Keluar ke Menu Utama</button>
+        </div>
+
+        <!-- 4. HALAMAN PENGERJAAN KUIS -->
+        <div id="screen-quiz" class="screen">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <span id="question-progress" style="font-weight: bold; color: var(--primary);">Soal 1/1</span>
+                <span id="quiz-category-title" style="font-size: 14px; background: #e3e6f0; padding: 4px 8px; border-radius: 4px;">Kategori</span>
+            </div>
+
+            <div id="media-container"></div>
+            <h3 id="question-text" style="text-align: left; margin-bottom: 20px;">Pertanyaan...</h3>
+
+            <div id="options-container"></div>
+        </div>
+
+        <!-- 5. HALAMAN HASIL AKHIR -->
+        <div id="screen-result" class="screen">
+            <h2>🎉 Kuis Selesai!</h2>
+            <p>Kerja bagus, <span id="result-name" style="font-weight: bold;"></span>!</p>
+            <div class="score-box" id="final-score">0</div>
+
+            <div class="stats">
+                <p><span>Jawaban Benar:</span> <strong id="stat-true" style="color: var(--success);">0</strong></p>
+                <p><span>Jawaban Salah:</span> <strong id="stat-false" style="color: var(--danger);">0</strong></p>
+            </div>
+
+            <button class="btn btn-secondary" onclick="showScreen('screen-home')">🏠 Kembali ke Menu Utama</button>
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
